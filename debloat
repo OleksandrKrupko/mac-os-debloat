@@ -449,7 +449,6 @@ com.apple.calendar.CalendarAgentBookmarkMigrationService  # one-shot Cal bookmar
 com.apple.akd [sip-off]                       # AuthKit (Apple ID) — re-enable when logging into App Store
 
 # === Apple Translate / Notes / VoiceOver / accessibility extras [balanced] ===
-com.apple.translationd                        # Apple Translate API (Translate app, Safari translate)
 com.apple.notes.exchangenotesd                # Apple Notes Exchange sync
 com.apple.VoiceOver                           # screen reader (no accessibility use)
 com.apple.accessibility.LiveTranscriptionAgent  # live transcription/captions
@@ -1937,7 +1936,7 @@ def cmd_preset(sections: list[Section], name: str, dry_run: bool) -> int:
     return run_apply(sections, dry_run)
 
 
-VERSION = "0.14.1"
+VERSION = "0.14.2"
 
 
 def help_text() -> str:
