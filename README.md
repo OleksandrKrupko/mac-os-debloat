@@ -2,11 +2,11 @@
 
 **Turn off the Apple background services you don't use — from the terminal, in one keystroke, fully reversible.**
 
-Interactive console util to disable 306 non-essential macOS launchd services — Siri, Apple Intelligence, telemetry, ads, and the Apple apps you don't use — plus the Spotlight file index. macOS Tahoe 26 and Golden Gate 27, Apple Silicon. Needs nothing but `python3`.
+Interactive console util to disable 307 non-essential macOS launchd services — Siri, Apple Intelligence, telemetry, ads, and the Apple apps you don't use — plus the Spotlight file index. macOS Tahoe 26 and Golden Gate 27, Apple Silicon. Needs nothing but `python3`.
 
 - **~1.5-2 GB of RAM back** on a 16 GB M4 ([how that was measured](#why)).
 - **Keeps them off across reboots.** With SIP on, macOS re-enables disabled services at every boot; a small boot daemon, installed on your first apply, disables them again. With SIP off they stay off on their own.
-- **Two modes — you choose.** With SIP on, 179 labels can be kept off. Turn SIP off from the menu and all 306 can.
+- **Two modes — you choose.** With SIP on, 180 labels can be kept off. Turn SIP off from the menu and all 307 can.
 - **The desktop is never touched.** WindowServer, Finder, Dock, audio, networking and security aren't in the catalog at any setting.
 - **One key undoes everything.** `enable all` / `--enable-all`, or `--restore` to go back to exactly how it was before your last apply.
 
@@ -26,7 +26,7 @@ brew install OleksandrKrupko/debloat/debloat && debloat
 
 `python3` ships with the Xcode Command Line Tools (`xcode-select --install` if it's missing).
 
-![mac-os-debloat TUI — preset menu on top, then the Spotlight row and 306 launchd services grouped by section, space to toggle, enter to apply](https://raw.githubusercontent.com/OleksandrKrupko/mac-os-debloat/main/screenshot.png)
+![mac-os-debloat TUI — preset menu on top, then the Spotlight row and 307 launchd services grouped by section, space to toggle, enter to apply](https://raw.githubusercontent.com/OleksandrKrupko/mac-os-debloat/main/screenshot.png)
 
 ## Use
 
@@ -61,11 +61,11 @@ A preset disables its own labels, leaves everything else as it is, and never re-
 |---|---|---|---|
 | `--preset telemetry` | 48 | 27 | nothing — analytics, crash reports, Apple ads, Biome, beta enrollment |
 | `--preset balanced` | 185 | 102 | Siri, Apple Intelligence, iMessage/FaceTime/Continuity, Family, News/Stocks/Weather |
-| `--disable-all` | 306 | 179 | balanced, plus Safari, Photos, Mail/Calendar/Contacts, Music/TV/Books, Maps, Time Machine, Screen Time, HomeKit, printing, iCloud sync — and **iCloud login, App Store purchases, macOS Update installs, and on macOS 27 Cmd-Space / the four-finger Apps pinch break** |
+| `--disable-all` | 307 | 180 | balanced, plus Safari, Photos, Mail/Calendar/Contacts, Music/TV/Books, Maps, Time Machine, Screen Time, HomeKit, printing, iCloud sync — and **iCloud login, App Store purchases, macOS Update installs, and on macOS 27 Cmd-Space / the four-finger Apps pinch and Quick Look of audio/video break** |
 
 Counts are for the full catalog; the TUI shows only the labels present on your macOS build, so its numbers are a little lower.
 
-Neither preset touches Apple ID auth, App Store commerce, FairPlay or bridgeOS — 28 labels only `--disable-all` or your own preset reach. 121 labels sit between `balanced` and `--disable-all`; pick those yourself:
+Neither preset touches Apple ID auth, App Store commerce, FairPlay or bridgeOS — 28 labels only `--disable-all` or your own preset reach. 122 labels sit between `balanced` and `--disable-all`; pick those yourself:
 
 ```bash
 mkdir -p ~/.mac-os-debloat/presets
@@ -81,7 +81,7 @@ System Integrity Protection decides how much macOS lets you keep off.
 
 | | SIP on (default) | SIP off |
 |---|---|---|
-| Labels you can disable | 179 | all 306 |
+| Labels you can disable | 180 | all 307 |
 | After a reboot | the boot daemon disables them again | they stay off on their own |
 | Measured on macOS 26.5 (VM), after reboots | all 149 SIP-on labels stayed off — 55% of the 273 loaded | all 273 stayed off — 100% |
 | Cost | none | iPhone/iPad apps stop running on the Mac; root processes can modify system files and load unsigned kernel extensions |
@@ -103,7 +103,7 @@ With SIP on, the other 127 labels — marked `[sip-off]`, greyed out in the TUI 
 
 **Cmd-Space and the four-finger pinch do nothing (macOS 27)** — re-enable `com.apple.campo`.
 
-**`QuickLookUIService (Finder)` at ~80% CPU (macOS 27)** — `translationd` was disabled by 0.14.1 or earlier; it is no longer in the catalog. With SIP on, apply once with this version and restart: macOS turns it back on by itself. With SIP off: `launchctl enable gui/$(id -u)/com.apple.translationd`, then `launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.translationd.plist` (or log out and back in — `enable` alone doesn't load it). Then `pkill -9 -f QuickLookUIService.xpc` (it ignores a plain `kill`).
+**`QuickLookUIService (Finder)` at ~80% CPU (macOS 27)** — re-enable `com.apple.translationd`, log out and back in (enabling doesn't load it), then `pkill -9 -f QuickLookUIService.xpc` (it ignores a plain `kill`). Neither preset disables it from 0.14.2 on; only `--disable-all` does ([#36](https://github.com/OleksandrKrupko/mac-os-debloat/pull/36)).
 
 **Charge limit ignored (macOS charge limiter, AlDente)** — re-enable `com.apple.perfpowermetricd` and `com.apple.powerlogHelperd`. Neither preset disables them; only `--disable-all` does ([#21](https://github.com/OleksandrKrupko/mac-os-debloat/issues/21)).
 
@@ -114,7 +114,7 @@ With SIP on, the other 127 labels — marked `[sip-off]`, greyed out in the TUI 
 <details>
 <summary><b>What it disables</b></summary>
 
-306 labels across 71 sections, including:
+307 labels across 72 sections, including:
 - Siri / voice assistant (14)
 - Apple Intelligence — Tahoe (11), incl. `contextstored` (known >30 GB memory leak) and `privatecloudcomputed`
 - More AI / Apple Intelligence (16)
@@ -142,7 +142,6 @@ Not in the catalog; listed because `labels.txt` could add them:
 - `accountsd`, `syspolicyd`, `securityd`, `trustd` — auth and code signing break
 - `softwareupdated`, `XprotectService` — security updates and malware scanning stop
 - `CoreLocationAgent`, `searchpartyd` — Find My breaks
-- `translationd` — QuickLookUIService (Finder previews) loops at ~80% CPU on macOS 27
 
 </details>
 
@@ -193,7 +192,7 @@ macOS Tahoe baselines at ~4-5 GB of RAM and a steady CPU drip from Apple daemons
 
 | Tool | Interface | Curated list | SIP | Install |
 |---|---|---|---|---|
-| **mac-os-debloat** | TUI + CLI | ✓ 306 labels + Spotlight | works with SIP on (179 labels); SIP off optional (all) | none — Python stdlib |
+| **mac-os-debloat** | TUI + CLI | ✓ 307 labels + Spotlight | works with SIP on (180 labels); SIP off optional (all) | none — Python stdlib |
 | [privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | web / desktop script generator | privacy settings, a few services | its service-disable scripts say they need SIP off | download |
 | [b0gdanw Tahoe gist](https://gist.github.com/b0gdanw/0c20c2fd5d0a7e6cff01849b57108967) | shell script | ✓ | needs SIP off | copy the gist |
 | [launchtui](https://github.com/macournoyer/launchtui) | TUI | ✗ generic | `bootout` only, not kept off | `cargo install` |

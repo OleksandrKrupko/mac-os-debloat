@@ -720,6 +720,13 @@ class CatalogStatsTest(unittest.TestCase):
         self.assertNotRegex(title, r"\bai\b")
         self.assertIn("cmd-space", it.comment.lower())
 
+    def test_translationd_stays_listed_but_in_no_preset(self):
+        """Off on macOS 27, Finder Quick Look of audio/video spins at ~85%
+        CPU. Listed so --enable-all and --restore still bring it back."""
+        presets = [sec.preset for sec in self.debloat.parse_labels(self.debloat.EMBEDDED_LABELS)
+                   for it in sec.items if it.label == "com.apple.translationd"]
+        self.assertEqual(presets, [""])
+
 
 class MacosGateTest(unittest.TestCase):
     def setUp(self):

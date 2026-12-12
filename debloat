@@ -448,7 +448,7 @@ com.apple.calendar.CalendarAgentBookmarkMigrationService  # one-shot Cal bookmar
 # === Apple ID auth (kill — re-enable when needed for App Store) ===
 com.apple.akd [sip-off]                       # AuthKit (Apple ID) — re-enable when logging into App Store
 
-# === Apple Translate / Notes / VoiceOver / accessibility extras [balanced] ===
+# === Apple Notes / VoiceOver / accessibility extras [balanced] ===
 com.apple.notes.exchangenotesd                # Apple Notes Exchange sync
 com.apple.VoiceOver                           # screen reader (no accessibility use)
 com.apple.accessibility.LiveTranscriptionAgent  # live transcription/captions
@@ -477,6 +477,9 @@ com.apple.boswatcher                          # bridgeOS install watcher (macOS 
 # === Battery / power logging (charge limiting needs these) ===
 com.apple.perfpowermetricd                    # perf/power metrics; off was reported to break charge limiting (macOS limiter, AlDente)
 com.apple.powerlogHelperd                     # battery usage logging (Settings battery graph); off was reported to break charge limiting
+
+# === Apple Translate (Finder Quick Look needs it on macOS 27) ===
+com.apple.translationd                        # Translate API; off on macOS 27, Quick Look of audio/video loops QuickLookUIService at ~85% CPU
 
 # === Print (no printer) ===
 com.apple.printtool.agent                     # print tool agent
