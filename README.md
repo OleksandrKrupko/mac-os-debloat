@@ -39,7 +39,7 @@ Below them is a checkbox per service: `space` toggles, `enter` applies. The bott
 ```bash
 debloat                    # interactive TUI
 debloat --preset telemetry # analytics, crash reports, ads, beta enrollment (48)
-debloat --preset balanced  # telemetry + Siri, Apple Intelligence, iMessage, Family (186)
+debloat --preset balanced  # telemetry + Siri, Apple Intelligence, iMessage, Family (185)
 debloat --disable-all      # every label
 debloat --enable-all       # everything back on, boot daemon removed
 debloat --restore          # back to the state before your last apply
@@ -60,12 +60,12 @@ A preset disables its own labels, leaves everything else as it is, and never re-
 | | disables | with SIP on | what you lose |
 |---|---|---|---|
 | `--preset telemetry` | 48 | 27 | nothing — analytics, crash reports, Apple ads, Biome, beta enrollment |
-| `--preset balanced` | 186 | 103 | Siri, Apple Intelligence, iMessage/FaceTime/Continuity, Family, News/Stocks/Weather |
-| `--disable-all` | 307 | 180 | balanced, plus Safari, Photos, Mail/Calendar/Contacts, Music/TV/Books, Maps, Time Machine, Screen Time, HomeKit, printing, iCloud sync — and **iCloud login, App Store purchases, macOS Update installs, and on macOS 27 Cmd-Space / the four-finger Apps pinch break** |
+| `--preset balanced` | 185 | 102 | Siri, Apple Intelligence, iMessage/FaceTime/Continuity, Family, News/Stocks/Weather |
+| `--disable-all` | 307 | 180 | balanced, plus Safari, Photos, Mail/Calendar/Contacts, Music/TV/Books, Maps, Time Machine, Screen Time, HomeKit, printing, iCloud sync — and **iCloud login, App Store purchases, macOS Update installs, and on macOS 27 Cmd-Space / the four-finger Apps pinch and Quick Look of audio/video break** |
 
 Counts are for the full catalog; the TUI shows only the labels present on your macOS build, so its numbers are a little lower.
 
-Neither preset touches Apple ID auth, App Store commerce, FairPlay or bridgeOS — 28 labels only `--disable-all` or your own preset reach. 121 labels sit between `balanced` and `--disable-all`; pick those yourself:
+Neither preset touches Apple ID auth, App Store commerce, FairPlay or bridgeOS — 28 labels only `--disable-all` or your own preset reach. 122 labels sit between `balanced` and `--disable-all`; pick those yourself:
 
 ```bash
 mkdir -p ~/.mac-os-debloat/presets
@@ -103,6 +103,8 @@ With SIP on, the other 127 labels — marked `[sip-off]`, greyed out in the TUI 
 
 **Cmd-Space and the four-finger pinch do nothing (macOS 27)** — re-enable `com.apple.campo`.
 
+**`QuickLookUIService (Finder)` at ~80% CPU (macOS 27)** — re-enable `com.apple.translationd`, log out and back in (enabling doesn't load it), then `pkill -9 -f QuickLookUIService.xpc` (it ignores a plain `kill`). Neither preset disables it from 0.14.2 on; only `--disable-all` does ([#36](https://github.com/OleksandrKrupko/mac-os-debloat/pull/36)).
+
 **Charge limit ignored (macOS charge limiter, AlDente)** — re-enable `com.apple.perfpowermetricd` and `com.apple.powerlogHelperd`. Neither preset disables them; only `--disable-all` does ([#21](https://github.com/OleksandrKrupko/mac-os-debloat/issues/21)).
 
 **`Boot-out failed: 150`** — macOS won't stop that running process now; the disable still applies from its next launch. The apply lists any label whose disable did not take effect.
@@ -112,7 +114,7 @@ With SIP on, the other 127 labels — marked `[sip-off]`, greyed out in the TUI 
 <details>
 <summary><b>What it disables</b></summary>
 
-307 labels across 71 sections, including:
+307 labels across 72 sections, including:
 - Siri / voice assistant (14)
 - Apple Intelligence — Tahoe (11), incl. `contextstored` (known >30 GB memory leak) and `privatecloudcomputed`
 - More AI / Apple Intelligence (16)
