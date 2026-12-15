@@ -727,6 +727,15 @@ class CatalogStatsTest(unittest.TestCase):
                    for it in sec.items if it.label == "com.apple.translationd"]
         self.assertEqual(presets, [""])
 
+    def test_fskit_stays_listed_but_in_no_preset(self):
+        """Off on macOS 27, exFAT/FAT drives fail to mount. Listed so
+        --enable-all and --restore still bring them back."""
+        fskit = ("com.apple.filesystems.fskitd", "com.apple.fskit.fskit_agent",
+                 "com.apple.fskit.fskit_helper")
+        presets = [sec.preset for sec in self.debloat.parse_labels(self.debloat.EMBEDDED_LABELS)
+                   for it in sec.items if it.label in fskit]
+        self.assertEqual(presets, ["", "", ""])
+
 
 class MacosGateTest(unittest.TestCase):
     def setUp(self):
