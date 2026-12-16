@@ -324,11 +324,13 @@ com.apple.biomed [sip-off]                    # biome event hub daemon
 com.apple.contacts.donation-agent [sip-off]   # Contacts → Siri Suggestions feed
 com.apple.photolibraryd [sip-off]             # Photos library daemon
 
-# === Filesystem / cosmetic [balanced] ===
-com.apple.filesystems.fskitd                  # File System Kit core (3rd-party FS plugins)
-com.apple.fskit.fskit_agent                   # FSKit agent
-com.apple.fskit.fskit_helper                  # FSKit helper
+# === Widgets / cosmetic [balanced] ===
 com.apple.chronod [sip-off]                   # widget host (widgets gone, demand-loaded by NC)
+
+# === FSKit (exFAT and FAT drives mount through it on macOS 27) ===
+com.apple.filesystems.fskitd                  # File System Kit core; off on macOS 27, exFAT/FAT drives fail to mount
+com.apple.fskit.fskit_agent                   # FSKit agent (exFAT/FAT mounts)
+com.apple.fskit.fskit_helper                  # FSKit helper (exFAT/FAT mounts)
 
 # === Contacts / AddressBook (no Mac Contacts use) ===
 com.apple.AddressBook.AssistantService        # Contacts assistant
@@ -1939,7 +1941,7 @@ def cmd_preset(sections: list[Section], name: str, dry_run: bool) -> int:
     return run_apply(sections, dry_run)
 
 
-VERSION = "0.14.2"
+VERSION = "0.14.3"
 
 
 def help_text() -> str:
