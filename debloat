@@ -1615,7 +1615,7 @@ def run_apply(sections: list[Section], dry_run: bool) -> int:
     if daemon_msg:
         print(daemon_msg)
     sys.stderr.write(apply_problems(result))
-    return 0
+    return 1 if result["override_failures"] or result["not_disabled"] or result["not_enabled"] else 0
 
 
 def cmd_status(sections: list[Section], as_json: bool) -> int:
@@ -1806,11 +1806,16 @@ def cmd_persist_run() -> int:
     run: dict = {"boot": time.strftime("%Y-%m-%dT%H:%M:%S"), "wanted": len(wanted), "passes": []}
 
     def reapply(step: str) -> None:
+        # Every apply rewrites the state file while this daemon keeps running.
+        nonlocal wanted
+        wanted = set(json.loads(PERSIST_STATE.read_text())["labels"])
+        run["wanted"] = len(wanted)
         sections = load_sections()[0]
         refresh_state(sections)
         for sec in sections:
+            sec.items = [it for it in sec.items if it.label in wanted]
             for it in sec.items:
-                it.selected = it.label not in wanted
+                it.selected = False
         result = apply_changes(sections, report=lambda _text: None)
         run[step] = {"disabled": result["disabled"], "killed": result["killed"],
                      "not_disabled": result["not_disabled"]}
@@ -1841,12 +1846,12 @@ def cmd_persist_run() -> int:
         PERSIST_REPORT.write_text(json.dumps(run, indent=2))
 
 
-def cmd_restore(sections: list[Section]) -> int:
+def cmd_restore(sections: list[Section], dry_run: bool) -> int:
     snap = load_snapshot()
     if snap is None:
         print(f"no backup found at {BACKUP_DIR / 'latest.json'}", file=sys.stderr)
         return 1
-    if not prime_sudo():
+    if not dry_run and not prime_sudo():
         print("sudo required to change launchd state", file=sys.stderr)
         return 1
     refresh_state(sections)
@@ -1855,9 +1860,12 @@ def cmd_restore(sections: list[Section]) -> int:
         for it in sec.items:
             it.selected = it.label not in prev_disabled
     print(f"restoring pre-apply state ({len(prev_disabled)} were disabled)...")
-    code = run_apply(sections, dry_run=False)
+    code = run_apply(sections, dry_run)
     was_on = snap.get("spotlight") != "off"
     if "spotlight" in snap and was_on != (spotlight_state() != "off"):
+        if dry_run:
+            print(f"  spotlight {'on' if was_on else 'off'}")
+            return code
         _, msg = spotlight_set(was_on)
         print(msg)
     return code
@@ -1941,7 +1949,7 @@ def cmd_preset(sections: list[Section], name: str, dry_run: bool) -> int:
     return run_apply(sections, dry_run)
 
 
-VERSION = "0.14.3"
+VERSION = "0.14.4"
 
 
 def help_text() -> str:
@@ -1965,7 +1973,7 @@ Usage:
   debloat --disable-sip   turn SIP off (csrutil asks your password; then restart)
                           unlocks the labels marked [sip-off] in --list
   debloat --enable-sip    turn SIP back on (restart)
-  debloat --dry-run       with --preset/--disable-all/--enable-all: preview only
+  debloat --dry-run       with --preset/--disable-all/--enable-all/--restore: preview only
   debloat --json          with --status: machine-readable output
   debloat -v|--version    print version
   debloat -h|--help       this help
@@ -1997,6 +2005,11 @@ Make your own preset:
 """
 
 
+OPTIONS = {"-h", "--help", "-v", "--version", "--preset", "--list", "--status", "--audit",
+           "--disable-all", "--enable-all", "--restore", "--disable-sip", "--enable-sip",
+           "--dry-run", "--json"}
+
+
 def main() -> int:
     argv = sys.argv[1:]
     if "-h" in argv or "--help" in argv:
@@ -2007,6 +2020,15 @@ def main() -> int:
         return 0
     if Path(__file__).resolve() == PERSIST_DIR / "debloat":
         return cmd_persist_run()
+    preset_value = argv.index("--preset") + 1 if "--preset" in argv else -1
+    unknown = [a for i, a in enumerate(argv) if i != preset_value and a not in OPTIONS]
+    if unknown:
+        print(f"unknown option: {' '.join(unknown)} (see --help)", file=sys.stderr)
+        return 2
+    if "--dry-run" in argv and not {"--preset", "--disable-all", "--enable-all", "--restore"} & set(argv):
+        print("--dry-run previews --preset, --disable-all, --enable-all or --restore; "
+              "it can't preview the TUI or a SIP change", file=sys.stderr)
+        return 2
 
     major = macos_major()
     if major is not None and major not in (26, 27):
@@ -2063,7 +2085,7 @@ def main() -> int:
         print(format_labels(listed), end="")
         return 0
     if "--restore" in argv:
-        return cmd_restore(sections)
+        return cmd_restore(sections, dry_run)
     if "--enable-all" in argv or "--disable-all" in argv:
         refresh_state(sections)
         want_enabled = "--enable-all" in argv
