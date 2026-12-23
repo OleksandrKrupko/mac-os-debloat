@@ -19,6 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/OleksandrKrupko/mac-os-debloat/main
 ```bash
 npx -y @oleksandr_krupko/mac-os-debloat
 ```
+<sub>npm only installs it — no Node.js needed to run.</sub>
 
 The npm package is only an installer: its launcher runs the same Python script with `python3`. debloat has no Node.js code or dependencies.
 
