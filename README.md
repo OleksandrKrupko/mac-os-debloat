@@ -48,7 +48,7 @@ debloat --disable-sip      # turn SIP off (then restart)
 debloat --enable-sip       # turn SIP back on (then restart)
 debloat --list             # every label, in preset file format
 debloat --audit            # labels not present on this macOS build
-debloat --dry-run          # with --preset / --disable-all / --enable-all: preview only
+debloat --dry-run          # with --preset / --disable-all / --enable-all / --restore: preview only
 ```
 
 Applying asks for your sudo password on the TUI's bottom line. Reading state needs no sudo.

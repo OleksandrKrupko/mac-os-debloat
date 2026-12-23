@@ -424,6 +424,35 @@ class CommandLineTest(FakeMachineTest):
         self.assertEqual(self.machine.state["domains"]["system"]["disabled"],
                          ["com.example.photos"])
 
+    def test_restore_dry_run_changes_nothing_on_the_system(self):
+        self.two_labels()
+        self.run_cli("--disable-all")
+        before = self.machine.commands()
+        code, out = self.run_cli("--restore", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("[dry-run] would disable 0, enable 2", out)
+        self.assertEqual(self.machine.commands(), before)
+
+    def test_mistyped_option_is_rejected_before_anything_runs(self):
+        """`--dryrun` used to be ignored, so the apply ran for real."""
+        self.two_labels()
+        code, _ = self.run_cli("--disable-all", "--dryrun")
+        self.assertEqual(code, 2)
+        self.assertEqual(self.machine.commands(), [])
+
+    def test_dry_run_never_changes_sip(self):
+        calls = []
+        self.debloat.set_sip = lambda is_on: calls.append(is_on) or 0
+        code, _ = self.run_cli("--disable-sip", "--dry-run")
+        self.assertEqual(code, 2)
+        self.assertEqual(calls, [])
+
+    def test_apply_exits_non_zero_when_an_override_fails(self):
+        self.two_labels()
+        self.machine.fail("disable", 1, "Could not modify service: 1: Operation not permitted")
+        code, _ = self.run_cli("--disable-all")
+        self.assertEqual(code, 1)
+
     def test_list_output_is_valid_input_for_preset(self):
         """The README promises the round-trip; it breaks if either the comment
         column or the section header stops parsing."""
@@ -451,6 +480,68 @@ class CommandLineTest(FakeMachineTest):
         code, out = self.run_cli("--disable-all", "--dry-run")
         self.assertEqual(code, 0)
         self.assertIn("disable  com.example.extra", out)
+
+
+class BootDaemonTest(FakeMachineTest):
+    """cmd_persist_run, the root daemon, against the fake machine: stopped at its
+    first sleep after login, or after `passes` of its re-check loop."""
+
+    class Stop(Exception):
+        pass
+
+    def setUp(self):
+        super().setUp()
+        self.debloat.EMBEDDED_LABELS = (
+            "# === Telemetry [telemetry] ===\n"
+            "com.example.telemetry  # analytics\n"
+            "# === Photos ===\n"
+            "com.example.photos     # photo analysis\n"
+        )
+        self.machine.add("com.example.telemetry", daemon_plist=True, registered=["system"],
+                         disabled=["system"])
+        self.machine.add("com.example.photos", daemon_plist=True, registered=["system"])
+        self.debloat.PERSIST_STATE = self.machine.tmp / "persist.json"
+        self.debloat.PERSIST_REPORT = self.machine.tmp / "last-run.json"
+        self.console_uid = os.stat("/dev/console").st_uid
+
+    def run_daemon(self, labels, between_passes=lambda: None, passes=0):
+        self.debloat.PERSIST_STATE.write_text(json.dumps({"uid": self.console_uid, "labels": labels}))
+        sleeps = []
+
+        def sleep(_seconds):
+            sleeps.append(_seconds)
+            if len(sleeps) > passes:
+                raise self.Stop()
+            between_passes()
+
+        original = self.debloat.time.sleep
+        self.addCleanup(setattr, self.debloat.time, "sleep", original)
+        self.debloat.time.sleep = sleep
+        with self.assertRaises(self.Stop):
+            self.debloat.cmd_persist_run()
+
+    def test_daemon_leaves_a_label_disabled_outside_its_set_alone(self):
+        self.machine.state["domains"]["system"]["disabled"].append("com.example.photos")
+        self.machine.flush()
+        self.run_daemon(["com.example.telemetry"])
+        self.assertNotIn("enable system/com.example.photos", self.machine.commands())
+
+    def test_daemon_picks_up_a_label_the_user_re_enabled_after_it_started(self):
+        """An apply rewrites persist.json; the running daemon must not keep
+        re-disabling a label the user switched back on."""
+        def user_re_enables_photos():
+            self.debloat.PERSIST_STATE.write_text(
+                json.dumps({"uid": self.console_uid, "labels": ["com.example.telemetry"]}))
+            self.machine.reread()
+            self.machine.state["domains"]["system"]["disabled"].remove("com.example.photos")
+            self.machine.flush()
+
+        self.machine.state["domains"]["system"]["disabled"].append("com.example.photos")
+        self.machine.flush()
+        self.run_daemon(["com.example.telemetry", "com.example.photos"],
+                        between_passes=user_re_enables_photos, passes=1)
+        self.machine.reread()
+        self.assertNotIn("com.example.photos", self.machine.state["domains"]["system"]["disabled"])
 
 
 class MenuTest(FakeMachineTest):
