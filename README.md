@@ -20,6 +20,8 @@ curl -fsSL https://raw.githubusercontent.com/OleksandrKrupko/mac-os-debloat/main
 npx -y @oleksandr_krupko/mac-os-debloat
 ```
 
+The npm package is only an installer: its launcher runs the same Python script with `python3`. debloat has no Node.js code or dependencies.
+
 ```bash
 brew install OleksandrKrupko/debloat/debloat && debloat
 ```
