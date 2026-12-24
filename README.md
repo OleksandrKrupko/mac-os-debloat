@@ -174,6 +174,8 @@ With SIP on, launchd drops those overrides at every boot and logs why, once per 
 
 Some services macOS starts on demand whenever another process asks for them (`because ipc (mach)` / `xpc event` in launchd's log), and with SIP on it refuses to unload them. Killed, 60 of 70 were back within 2 seconds. Those 127 are the `[sip-off]` labels. With SIP off, launchd honours every override and nothing restarts.
 
+The daemon writes `/Library/Application Support/mac-os-debloat/last-run.json` after the boot pass, even if nobody signs in. It adds the login result when the configured account logs in at the console, then records the periodic checks. Until the first periodic check, `--status --json` shows `null` for `persist.respawners`.
+
 Also:
 - macOS updates wipe the overrides — run the tool again after one.
 - `gui/$UID` disables are per user; run once per account.

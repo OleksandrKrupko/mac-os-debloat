@@ -522,8 +522,10 @@ class BootDaemonTest(FakeMachineTest):
         self.debloat.PERSIST_STATE.write_text(json.dumps({"uid": self.console_uid, "labels": labels}))
         sleeps = []
 
-        def sleep(_seconds):
-            sleeps.append(_seconds)
+        def sleep(seconds):
+            if seconds < 1:  # apply_changes settles before it verifies the overrides
+                return
+            sleeps.append(seconds)
             if len(sleeps) > passes:
                 raise self.Stop()
             between_passes()
@@ -533,6 +535,39 @@ class BootDaemonTest(FakeMachineTest):
         self.debloat.time.sleep = sleep
         with self.assertRaises(self.Stop):
             self.debloat.cmd_persist_run()
+
+    def test_boot_report_replaces_previous_boot_before_console_login(self):
+        self.console_uid += 1  # the configured user is not at the console
+        self.debloat.PERSIST_PLIST = self.machine.tmp / "daemon.plist"
+        self.debloat.PERSIST_PLIST.touch()
+        report = self.debloat.PERSIST_REPORT
+        report.write_text(json.dumps({"boot": "old", "respawners": ["com.example.old"]}))
+        self.run_daemon(["com.example.photos"])
+        run = json.loads(report.read_text())
+        self.assertNotEqual(run["boot"], "old")
+        self.assertEqual(run["at_boot"]["disabled"], 1)
+        self.assertEqual(run["passes"], [])
+        self.assertNotIn("login", run)
+        self.assertNotIn("respawners", run)
+        status = self.debloat.persist_status()
+        self.assertEqual(status["last_boot"], run["boot"])
+        self.assertIsNone(status["respawners"])
+
+    def test_login_report_precedes_first_watch_pass(self):
+        self.run_daemon(["com.example.telemetry"])
+        run = json.loads(self.debloat.PERSIST_REPORT.read_text())
+        self.assertIn("at_boot", run)
+        self.assertIn("at_login", run)
+        self.assertEqual(run["passes"], [])
+        self.assertNotIn("respawners", run)
+
+    def test_first_watch_pass_adds_to_boot_and_login_report(self):
+        self.run_daemon(["com.example.telemetry"], passes=1)
+        run = json.loads(self.debloat.PERSIST_REPORT.read_text())
+        self.assertIn("at_boot", run)
+        self.assertIn("at_login", run)
+        self.assertEqual([p["pass"] for p in run["passes"]], [1])
+        self.assertEqual(run["respawners"], [])
 
     def test_daemon_leaves_a_label_disabled_outside_its_set_alone(self):
         self.machine.state["domains"]["system"]["disabled"].append("com.example.photos")

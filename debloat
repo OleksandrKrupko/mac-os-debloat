@@ -1820,11 +1820,22 @@ def cmd_persist_run() -> int:
         run[step] = {"disabled": result["disabled"], "killed": result["killed"],
                      "not_disabled": result["not_disabled"]}
 
+    def write_report() -> None:
+        # --status can read the report during a pass. Publish only complete JSON.
+        tmp = PERSIST_REPORT.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps(run, indent=2))
+            tmp.replace(PERSIST_REPORT)
+        except OSError as exc:
+            print(f"could not update {PERSIST_REPORT}: {exc}", file=sys.stderr)
+
     reapply("at_boot")
+    write_report()  # the configured user may never log in at the console
     while os.stat("/dev/console").st_uid != UID:
         time.sleep(2)
     run["login"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     reapply("at_login")
+    write_report()
 
     killed: set[str] = set()
     respawners: set[str] = set()
@@ -1843,7 +1854,7 @@ def cmd_persist_run() -> int:
         run["passes"] = (run["passes"] + [entry])[-PERSIST_REPORT_PASSES:]
         run["killed_total"] = len(killed)
         run["respawners"] = sorted(respawners)
-        PERSIST_REPORT.write_text(json.dumps(run, indent=2))
+        write_report()
 
 
 def cmd_restore(sections: list[Section], dry_run: bool) -> int:
@@ -1949,7 +1960,7 @@ def cmd_preset(sections: list[Section], name: str, dry_run: bool) -> int:
     return run_apply(sections, dry_run)
 
 
-VERSION = "0.14.4"
+VERSION = "0.14.5"
 
 
 def help_text() -> str:
