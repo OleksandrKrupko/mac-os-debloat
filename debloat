@@ -2025,7 +2025,10 @@ def main() -> int:
     if unknown:
         print(f"unknown option: {' '.join(unknown)} (see --help)", file=sys.stderr)
         return 2
-    if "--dry-run" in argv and not {"--preset", "--disable-all", "--enable-all", "--restore"} & set(argv):
+    if "--dry-run" in argv and (
+        "--disable-sip" in argv or "--enable-sip" in argv
+        or not {"--preset", "--disable-all", "--enable-all", "--restore"} & set(argv)
+    ):
         print("--dry-run previews --preset, --disable-all, --enable-all or --restore; "
               "it can't preview the TUI or a SIP change", file=sys.stderr)
         return 2

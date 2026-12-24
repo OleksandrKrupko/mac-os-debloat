@@ -447,6 +447,20 @@ class CommandLineTest(FakeMachineTest):
         self.assertEqual(code, 2)
         self.assertEqual(calls, [])
 
+    def test_dry_run_rejects_sip_even_with_a_previewable_action(self):
+        self.two_labels()
+        calls = []
+        self.debloat.set_sip = lambda is_on: calls.append(is_on) or 0
+        actions = (("--preset", "balanced"), ("--enable-all",), ("--disable-all",), ("--restore",))
+        for flag in ("--disable-sip", "--enable-sip"):
+            self.debloat.is_sip_enabled = lambda flag=flag: flag == "--disable-sip"
+            for action in actions:
+                with self.subTest(flag=flag, action=action):
+                    code, _ = self.run_cli(*action, "--dry-run", flag)
+                    self.assertEqual(code, 2)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.machine.commands(), [])
+
     def test_apply_exits_non_zero_when_an_override_fails(self):
         self.two_labels()
         self.machine.fail("disable", 1, "Could not modify service: 1: Operation not permitted")
