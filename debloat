@@ -1960,7 +1960,7 @@ def cmd_preset(sections: list[Section], name: str, dry_run: bool) -> int:
     return run_apply(sections, dry_run)
 
 
-VERSION = "0.14.4"
+VERSION = "0.14.5"
 
 
 def help_text() -> str:
